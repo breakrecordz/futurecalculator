@@ -1,0 +1,209 @@
+<!-- aha-build-id: bmxje9a8g9b2g4plh -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nexus Calc</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --accent: #00f0ff;
+      --bg: #05070c;
+      --panel: #0a1018;
+      --ink: #e8fbff;
+      --muted: #6d8a96;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100dvh;
+      font-family: "Share Tech Mono", monospace;
+      background: var(--bg);
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0, 240, 255, 0.16), transparent 50%),
+        linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+      background-size: auto, 32px 32px, 32px 32px;
+    }
+    .shell {
+      width: min(380px, 100%);
+      background: var(--panel);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 4px;
+      padding: 20px;
+      box-shadow: 0 0 40px rgba(0, 240, 255, 0.12), inset 0 0 24px rgba(0, 240, 255, 0.04);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-family: Orbitron, sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.28em;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .status {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.12em;
+    }
+    .display {
+      background: #030508;
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      min-height: 88px;
+      text-align: right;
+    }
+    .expr {
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 16px;
+      letter-spacing: 0.08em;
+    }
+    #out {
+      font-family: Orbitron, sans-serif;
+      font-size: clamp(28px, 8vw, 40px);
+      color: var(--accent);
+      word-break: break-all;
+      text-shadow: 0 0 12px rgba(0, 240, 255, 0.45);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    button {
+      font-family: Orbitron, sans-serif;
+      font-size: 16px;
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      background: #071018;
+      color: var(--ink);
+      min-height: 56px;
+      cursor: pointer;
+      border-radius: 2px;
+    }
+    button:hover { border-color: var(--accent); color: var(--accent); }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .op { color: var(--accent); }
+    .eq {
+      background: rgba(0, 240, 255, 0.14);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .span2 { grid-column: span 2; }
+    .warn { color: #ff6b8a; }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <h1>NEXUS</h1>
+      <p class="status">SYS · ONLINE</p>
+    </header>
+    <section class="display" aria-live="polite">
+      <p class="expr" id="expr"></p>
+      <p id="out">0</p>
+    </section>
+    <div class="grid" role="group" aria-label="Calculator">
+      <button type="button" data-act="clear">C</button>
+      <button type="button" data-act="sign">±</button>
+      <button type="button" data-act="percent">%</button>
+      <button type="button" class="op" data-op="/">÷</button>
+      <button type="button" data-num="7">7</button>
+      <button type="button" data-num="8">8</button>
+      <button type="button" data-num="9">9</button>
+      <button type="button" class="op" data-op="*">×</button>
+      <button type="button" data-num="4">4</button>
+      <button type="button" data-num="5">5</button>
+      <button type="button" data-num="6">6</button>
+      <button type="button" class="op" data-op="-">−</button>
+      <button type="button" data-num="1">1</button>
+      <button type="button" data-num="2">2</button>
+      <button type="button" data-num="3">3</button>
+      <button type="button" class="op" data-op="+">+</button>
+      <button type="button" class="span2" data-num="0">0</button>
+      <button type="button" data-act="dot">.</button>
+      <button type="button" class="eq" data-act="eq">=</button>
+    </div>
+  </main>
+  <script>
+    const out = document.getElementById("out");
+    const exprEl = document.getElementById("expr");
+    let cur = "0";
+    let acc = null;
+    let op = null;
+    let fresh = false;
+
+    function show() {
+      out.textContent = cur;
+      out.classList.toggle("warn", cur === "Error");
+      exprEl.textContent = acc != null && op ? acc + " " + ({"+":"+","-":"−","*":"×","/":"÷"}[op]) : "";
+    }
+    function inputNum(n) {
+      if (cur === "Error" || fresh) { cur = "0"; fresh = false; }
+      if (n === "." && cur.includes(".")) return;
+      cur = cur === "0" && n !== "." ? n : cur + n;
+      show();
+    }
+    function applyOp(next) {
+      if (cur === "Error") return;
+      const n = parseFloat(cur);
+      if (acc == null) acc = n;
+      else if (!fresh) acc = compute(acc, n, op);
+      if (!Number.isFinite(acc)) { fail(); return; }
+      op = next;
+      cur = String(acc);
+      fresh = true;
+      show();
+    }
+    function compute(a, b, o) {
+      if (o === "+") return a + b;
+      if (o === "-") return a - b;
+      if (o === "*") return a * b;
+      if (o === "/") return b === 0 ? NaN : a / b;
+      return b;
+    }
+    function fail() {
+      cur = "Error"; acc = null; op = null; fresh = true; show();
+    }
+    function equals() {
+      if (op == null || cur === "Error") return;
+      const n = parseFloat(cur);
+      const r = compute(acc, n, op);
+      if (!Number.isFinite(r)) { fail(); return; }
+      cur = String(Number(r.toPrecision(12)));
+      acc = null; op = null; fresh = true; show();
+    }
+    document.querySelector(".grid").addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.num != null) inputNum(b.dataset.num);
+      else if (b.dataset.op) applyOp(b.dataset.op);
+      else if (b.dataset.act === "clear") { cur = "0"; acc = null; op = null; fresh = false; show(); }
+      else if (b.dataset.act === "dot") inputNum(".");
+      else if (b.dataset.act === "eq") equals();
+      else if (b.dataset.act === "sign" && cur !== "Error") { cur = String(-parseFloat(cur)); show(); }
+      else if (b.dataset.act === "percent" && cur !== "Error") { cur = String(parseFloat(cur) / 100); show(); }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (/^[0-9.]$/.test(e.key)) inputNum(e.key);
+      else if (["+","-","*","/"].includes(e.key)) applyOp(e.key);
+      else if (e.key === "Enter" || e.key === "=") equals();
+      else if (e.key === "Escape") { cur = "0"; acc = null; op = null; fresh = false; show(); }
+    });
+  </script>
+</body>
+</html>
+
+<script>/*aha-img-guard v2.1:user-relative-no-stock*/(function(){var API="https://skycastle.ai/api/img-search?q=";var bad=/images\.unsplash\.com|source\.unsplash\.com|picsum\.photos|loremflickr\.com|placekitten/;function tile(i){try{var d=document.createElement("div");d.style.cssText="width:100%;height:100%;min-height:120px;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#e9dfd2,#cdb89a);color:#6b5d49;font:600 14px system-ui;text-align:center;padding:10px;box-sizing:border-box";d.textContent=i.getAttribute("alt")||"";if(i.parentNode)i.parentNode.replaceChild(d,i);}catch(e){}}function real(i){var q=(i.getAttribute("alt")||"").trim();if(!q){tile(i);return;}fetch(API+encodeURIComponent(q)).then(function(r){return r.json();}).then(function(d){if(d&&d.url){i.onerror=function(){tile(i);};i.src=d.url;}else tile(i);}).catch(function(){tile(i);});}function userRel(sa){return!!sa&&!/^https?:\/\//i.test(sa)&&!/^\/\//.test(sa)&&!/^data:/i.test(sa)&&!/^blob:/i.test(sa);}function chk(i){if(i.__ag)return;try{if(i.closest&&i.closest("nav,footer"))return;if(i.closest&&i.closest("header")&&/\b(logo|brand|icon|wordmark)\b/i.test(i.getAttribute("alt")||""))return;}catch(e){}var s=(i.currentSrc||i.src||i.getAttribute("src")||"").trim();var sa=(i.getAttribute("src")||"").trim();var alt=(i.getAttribute("alt")||"").trim();if(bad.test(s)){i.__ag=1;real(i);return;}if(/^https?:\/\//.test(s)){i.__ag=1;i.addEventListener("error",function(){real(i);});return;}if(!sa){if(alt){i.__ag=1;real(i);}return;}i.__ag=1;var fail=function(){if(userRel(sa))tile(i);else real(i);};if(i.complete&&i.naturalWidth===0){fail();return;}i.addEventListener("error",fail);}function scan(){document.querySelectorAll("img").forEach(chk);}try{new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["src"]});}catch(e){}document.addEventListener("DOMContentLoaded",scan);window.addEventListener("load",function(){scan();setTimeout(scan,800);setTimeout(scan,2000);});})();</script>
